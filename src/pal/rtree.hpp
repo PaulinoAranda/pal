@@ -1374,12 +1374,12 @@ namespace pal {
                     DATATYPE& id = a_node->m_branch[index].m_data;
 
                     // NOTE: There are different ways to return results.  Here's where to modify
-                    if (&a_resultCallback) {
+//                    if (&a_resultCallback) {
                         ++a_foundCount;
-                        if (!a_resultCallback (id, a_context)) {
+                        if (a_resultCallback && !a_resultCallback (id, a_context)) {
                             return false; // Don't continue searching
                         }
-                    }
+//                    }
                 }
             }
         }

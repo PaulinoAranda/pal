@@ -33,6 +33,7 @@
 #include <iostream>
 #include <fstream>
 #include <cmath>
+#include <random>
 
 #include <geos_c.h>
 
@@ -250,6 +251,13 @@ namespace pal {
 
         void fetchCoordinates();
         void releaseCoordinates();
+
+    private:
+        bool randomBool() {
+            thread_local std::minstd_rand rng{std::random_device{}()};
+            thread_local std::uniform_int_distribution<int> dist(0, 1);
+            return dist(rng);
+        }
     };
 
 } // end namespace pal

@@ -151,6 +151,7 @@ namespace pal {
                 switch (to){
                     case pal::PIXEL:
                         return (x*dpi)/(2.54*scale);
+
                     case pal::FOOT:
                         return x/0.3048;
                     case pal::DEGREE:

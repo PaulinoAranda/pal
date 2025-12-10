@@ -82,40 +82,50 @@ namespace pal {
     }
 
     Pal::Pal() {
-        initGEOS (geosNotice, geosError);
-
-        layers = new std::list<Layer*>();
-
         lyrsMutex = new SimpleMutex();
+        try
+        {
+            lyrsMutex->lock();
 
-        ejChainDeg = 50;
-        tenure = 10;
-        candListSize = 0.2;
+            initGEOS (geosNotice, geosError);
 
-        tabuMinIt = 3;
-        tabuMaxIt = 4;
-        popmusic_r = 30;
+            layers = new std::list<Layer*>();
 
-        searchMethod = CHAIN;
-        positionMethod=ANGULAR_FLAG;
-        enableFrezzeIfPosibleCrooss=false;
-        minimunDiff=5;
+            ejChainDeg = 50;
+            tenure = 10;
+            candListSize = 0.2;
 
-        setSearch (CHAIN);
+            tabuMinIt = 3;
+            tabuMaxIt = 4;
+            popmusic_r = 30;
 
-        dpi = 72;
-        point_p = 8;
-        point_pl = 1;
+            searchMethod = CHAIN;
+            positionMethod=ANGULAR_FLAG;
+            enableFrezzeIfPosibleCrooss=false;
+            minimunDiff=5;
 
-        line_p = 8;
-        poly_p = 8;
+            setSearch (CHAIN);
 
-        this->map_unit = pal::METER;
+            dpi = 72;
+            point_p = 8;
+            point_pl = 1;
 
-        std::cout.precision (12);
-        std::cerr.precision (12);
+            line_p = 8;
+            poly_p = 8;
 
-        tmpTime = 0;
+            this->map_unit = pal::METER;
+
+//            std::cout.precision (12);
+//            std::cerr.precision (12);
+
+            tmpTime = 0;
+            lyrsMutex->unlock();
+        }
+        catch (...)
+        {
+            lyrsMutex->unlock();
+            throw;
+        }
     }
 
     std::list<Layer*> *Pal::getLayers () {
@@ -150,23 +160,29 @@ namespace pal {
     	}
     }
 
-
     Pal::~Pal() {
-
         std::cout << "Acces/Concvert time: " << (double) tmpTime / CLOCKS_PER_SEC << std::endl;
-
-        lyrsMutex->lock();
-        while (layers->size() > 0) {
-            delete layers->front();
-            layers->pop_front();
+        if(lyrsMutex){
+            try{
+            lyrsMutex->lock();
+            while (layers->size() > 0) {
+                delete layers->front();
+                layers->pop_front();
+            }
+            delete layers;
+            lyrsMutex->unlock();
+            }
+            catch (...)
+            {
+                lyrsMutex->unlock ();
+            }
         }
-
-        delete layers;
-        delete lyrsMutex;
+        if(lyrsMutex)
+            delete lyrsMutex;
+        lyrsMutex = nullptr;
 
         finishGEOS();
     }
-
 
     Layer * Pal::addLayer (const char *lyrName, double min_scale, double max_scale, Arrangement arrangement, Units label_unit, double defaultPriority, bool obstacle, bool active, bool toLabel) {
 
@@ -1107,8 +1123,10 @@ namespace pal {
 
         SearchMethod old_searchMethod = searchMethod;
 
-        if (displayAll) {
+        if (displayAll && searchMethod!= POPMUSIC_TABU) {
+            lyrsMutex->lock();
             setSearch (POPMUSIC_TABU);
+            lyrsMutex->unlock();
         }
 
 #ifdef _VERBOSE_
@@ -1201,8 +1219,10 @@ namespace pal {
         delete prob;
 
 
-        if (displayAll) {
+        if (displayAll &&  old_searchMethod!= POPMUSIC_TABU) {
+            lyrsMutex->lock();
             setSearch (old_searchMethod);
+            lyrsMutex->unlock();
         }
 
         return solution;
@@ -1291,39 +1311,39 @@ namespace pal {
 
     void Pal::setSearch (SearchMethod method) {
         switch (method) {
-        case POPMUSIC_CHAIN:
-            searchMethod = method;
-            popmusic_r = 30;
-            tabuMinIt = 2;
-            tabuMaxIt = 4;
-            tenure = 10;
-            ejChainDeg = 50;
-            candListSize = 0.2;
-            break;
-        case CHAIN:
-            searchMethod      = method;
-            ejChainDeg         = 50;
-            break;
-        case POPMUSIC_TABU:
-            searchMethod = method;
-            popmusic_r = 25;
-            tabuMinIt = 2;
-            tabuMaxIt = 4;
-            tenure = 10;
-            ejChainDeg = 50;
-            candListSize = 0.2;
-            break;
-        case POPMUSIC_TABU_CHAIN:
-            searchMethod = method;
-            popmusic_r = 25;
-            tabuMinIt = 2;
-            tabuMaxIt = 4;
-            tenure = 10;
-            ejChainDeg = 50;
-            candListSize = 0.2;
-            break;
-        default:
-            std::cerr << "Unknown search method..." << std::endl;
+            case POPMUSIC_CHAIN:
+                searchMethod = method;
+                popmusic_r = 30;
+                tabuMinIt = 2;
+                tabuMaxIt = 4;
+                tenure = 10;
+                ejChainDeg = 50;
+                candListSize = 0.2;
+                break;
+            case CHAIN:
+                searchMethod      = method;
+                ejChainDeg         = 50;
+                break;
+            case POPMUSIC_TABU:
+                searchMethod = method;
+                popmusic_r = 25;
+                tabuMinIt = 2;
+                tabuMaxIt = 4;
+                tenure = 10;
+                ejChainDeg = 50;
+                candListSize = 0.2;
+                break;
+            case POPMUSIC_TABU_CHAIN:
+                searchMethod = method;
+                popmusic_r = 25;
+                tabuMinIt = 2;
+                tabuMaxIt = 4;
+                tenure = 10;
+                ejChainDeg = 50;
+                candListSize = 0.2;
+                break;
+            default:
+                std::cerr << "Unknown search method..." << std::endl;
         }
     }
 

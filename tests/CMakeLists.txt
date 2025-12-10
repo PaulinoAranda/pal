@@ -4,8 +4,9 @@ add_executable(unittests
         test_geos_labelling.cpp)
 
 #target_link_libraries(unittests PRIVATE Catch2::Catch2 pal)
-target_link_libraries(unittests PRIVATE Catch2::Catch2WithMain pal)
+target_link_libraries(unittests PRIVATE Catch2::Catch2WithMain pal Threads::Threads)
 include(CTest)
 include(Catch)
+#include(Threads)
 catch_discover_tests(unittests)
 enable_testing()

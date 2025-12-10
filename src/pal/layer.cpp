@@ -81,24 +81,32 @@ Layer::Layer(const char *lyrName, double min_scale, double max_scale,
 }
 
 Layer::~Layer() {
-	modMutex->lock();
-
-	if (features) {
-		while (features->size()) {
-			delete features->pop_front();
-		}
-		delete features;
-	}
-
-	if (name)
-		delete[] name;
-
-	if (rtree)
-		delete rtree;
-	if (hashtable)
-		delete hashtable;
-	if (modMutex)
-		delete modMutex;
+    if(modMutex){
+        try
+        {
+            modMutex->lock();
+            if (features) {
+                while (features->size()) {
+                    delete features->pop_front();
+                }
+                delete features;
+            }
+            if (name)
+                delete[] name;
+            if (rtree)
+                delete rtree;
+            if (hashtable)
+                delete hashtable;
+            modMutex->unlock();
+        }
+        catch (...)
+        {
+            modMutex->unlock();
+        }
+    }
+    if (modMutex)
+        delete modMutex;
+    modMutex = nullptr;
 }
 
 /*
@@ -341,6 +349,7 @@ void Layer::registerFeature(const char *geom_id, PalGeometry *userGeom,
 #ifdef _VERBOSE_
                 std::cerr << "Wrong geometry type, should never occurs !!" << std::endl;
 #endif
+    modMutex->unlock();
 				exit(-1);
 			}
 

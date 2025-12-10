@@ -696,8 +696,8 @@ namespace pal {
         int *sub;
 
         int id;
-        register int featS;
-        register int p;
+         int featS;
+         int p;
         int i;
         int c;
 
@@ -1391,7 +1391,7 @@ namespace pal {
         int subSize    = part->subSize;
         int *sub       = part->sub;
         int *sol       = part->sol;
-        register int subseed;
+         int subseed;
 
         double delta;
         double delta_min;

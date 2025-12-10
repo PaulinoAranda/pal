@@ -59,10 +59,10 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-bool randomBool() {
-    static auto gen = std::bind(std::uniform_int_distribution<>(0,1),std::default_random_engine());
-    return gen();
-}
+//bool randomBool() {
+//    static auto gen = std::bind(std::uniform_int_distribution<>(0,1),std::default_random_engine());
+//    return gen();
+//}
 
 
 namespace pal

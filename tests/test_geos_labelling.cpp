@@ -28,6 +28,11 @@
 
 TEST_CASE("Geos Geometries", "Creation of Features from Geos")
 {
+    std::cout << "==============================================================================" << std::endl;
+    std::cout << "Geos Geometries " << std::endl;
+    std::cout << "GEOS version: " << GEOS_VERSION << std::endl;
+    std::cout << "GEOS C API version: " << GEOS_CAPI_VERSION << std::endl;
+
     pal::Pal context;
 
     SECTION("Point Feature")
@@ -781,6 +786,10 @@ testSquares (pal::Pal *pal,
 
 TEST_CASE("Geos Labelling", "Geos labelling")
 {
+    std::cout << "==============================================================================" << std::endl;
+
+    std::cout << "Geos Labelling " << std::endl;
+
     pal::Pal pal;
     pal.setSearch (pal::SearchMethod::CHAIN);
 
@@ -962,6 +971,9 @@ test2 (pal::Pal *pal,
 
 TEST_CASE("Geos Labelling2", "Geos labelling2")
 {
+    std::cout << "==============================================================================" << std::endl;
+    std::cout << "Geos Labelling 2 " << std::endl;
+
     pal::Pal pal;
     pal.setSearch (pal::SearchMethod::CHAIN);
 
@@ -1003,3 +1015,178 @@ TEST_CASE("Geos Labelling2", "Geos labelling2")
      */
 }
 
+
+
+// tsan_pal_thread_safety_test.cpp
+#include <pal/pal.h>
+#include <pal/layer.h>
+#include <pal/label.h>
+#include <thread>
+#include <vector>
+#include <string>
+#include <atomic>
+#include <iostream>
+#include <sstream>
+#include <random>
+
+
+// Utilidad: crea y registra N "features" de ejemplo en una capa
+static void register_features(pal::Pal* pal, pal::Layer* layer,
+                              int n, double w, double h, int offset)
+{
+    for (int i = 0; i < n; ++i) {
+//        std::cout << "Registering feature " << (offset + i) << "...\n";
+        // WKT simple: punto (i, i) con desplazamiento para evitar cero
+//        std::ostringstream wkt;
+//        wkt << "POINT(" << (offset + i) << " " << (offset + i) << ")";
+        // ID estable
+        std::string gid = "f" + std::to_string(offset + i);
+        // Registrar (pal internamente crea candidatos/estado mutable)
+
+        std::random_device rd;
+        std::mt19937 gen(rd());
+        std::uniform_int_distribution<> dis(0, 1000);
+        std::string wkt = "POINT (" + std::to_string(dis(gen)) + " " + std::to_string(dis(gen)) + ")";
+
+        //        Geom *geom = new Geom(wkt.str().c_str());
+        Geom *geom = new Geom(wkt.c_str());
+
+        layer->registerFeature(gid.c_str(), /*Geom*/ geom, w, h);
+        // NOTA: El driver oficial lee Geom desde texto; aquí
+        // nos centramos en simultaneidad de registerFeature/labeller.
+    }
+}
+
+// Utilidad: crea y registra N "features" de ejemplo en una capa
+static void unregister_features(pal::Pal* pal, pal::Layer* layer,
+                              int n, double w, double h, int offset)
+{
+    for (int i = 0; i < n; ++i) {
+//        std::cout << "UNRegistering feature " << (offset + i) << "...\n";
+        // WKT simple: punto (i, i) con desplazamiento para evitar cero
+//        std::ostringstream wkt;
+//        wkt << "POINT(" << (offset + i) << " " << (offset + i) << ")";
+//        // ID estable
+        std::string gid = "f" + std::to_string(offset + i);
+        // Registrar (pal internamente crea candidatos/estado mutable)
+
+//        std::random_device rd;
+//        std::mt19937 gen(rd());
+//        std::uniform_int_distribution<> dis(0, 1000);
+//        std::string wtk = "POINT (" + std::to_string(dis(gen)) + " " + std::to_string(dis(gen)) + ")";
+//        std::string id = "B";
+//        Geom *geom = new Geom(wkt.str().c_str());
+
+        layer->unregisterFeature(gid.c_str());
+        // NOTA: El driver oficial lee Geom desde texto; aquí
+        // nos centramos en simultaneidad de registerFeature/labeller.
+    }
+}
+
+// Ejecuta labeller con un bbox fijo
+static void run_labeller(pal::Pal* pal, int t)
+{
+    std::cout << "Running labeller...\n";
+    double bbox[4] = {0, 0, 1000, 1000};
+    pal::PalStat* stats = nullptr;
+    // false = no-dump debug
+    {
+        auto* labels = pal->labeller(/*scale*/1.0, bbox, &stats, true);
+        std::cout << "Labeller "<<t<<" produced displayAll" << labels->size() << " labels.\n";
+        std::cout << "Stats "<<t<<" displayAll: labelled " << stats->getNbLabelledObjects () << " of " << stats->getNbObjects () << " objects.\n";
+
+        // Liberar
+        while (!labels->empty()) { delete labels->front(); labels->pop_front(); }
+        delete labels;
+        delete stats;
+    }
+    {
+        auto* labels = pal->labeller(/*scale*/1.0, bbox, &stats, false);
+        std::cout << "Labeller  "<<t<<" produced " << labels->size() << " labels.\n";
+        std::cout << "Stats "<<t<<" : labelled " << stats->getNbLabelledObjects () << " of " << stats->getNbObjects () << " objects.\n";
+
+        // Liberar
+        while (!labels->empty()) { delete labels->front(); labels->pop_front(); }
+        delete labels;
+        delete stats;
+    }
+
+
+}
+
+// ---------- Test A: UNA instancia compartida ----------
+void test_shared_instance(int threads, int feats_per_thread)
+{
+    pal::Pal shared;
+    shared.setSearch(pal::POPMUSIC_TABU); // cualquiera de los soportados
+    shared.setMapUnit(pal::PIXEL);
+
+    // Capa única compartida
+    pal::Layer* layer = shared.addLayer(
+        "shared", -1, -1, pal::P_POINT, pal::PIXEL, /*priority*/0.5,
+        /*isObstacle*/false, /*active*/true, /*labelPerPart*/true);
+    run_labeller(&shared, -1); // prueba inicial);
+    std::cout << "Starting thread pool...\n";
+    std::vector<std::thread> pool;
+    for (int t = 0; t < threads; ++t) {
+        std::cout << "Starting thread " << t << "...\n";
+        pool.emplace_back([&shared, layer, feats_per_thread, t](){
+            register_features(&shared, layer, feats_per_thread, 20.0, 8.0, t*1000);
+            run_labeller(&shared, t);
+//            unregister_features(&shared, layer, feats_per_thread, 20.0, 8.0, t*100);
+
+        });
+    }
+    for (auto& th : pool) th.join();
+
+    run_labeller(&shared, -1); // prueba final);
+    for (int t = 0; t < threads; ++t)
+    {
+        unregister_features (&shared, layer, feats_per_thread, 20.0, 8.0, t * 1000);
+    }
+
+}
+
+// ---------- Test B: UNA instancia por hilo ----------
+void test_per_thread_instance(int threads, int feats_per_thread)
+{
+    static std::ios_base::Init init_iostreams;
+
+    std::vector<std::thread> pool;
+    pool.reserve(threads);
+
+    for (int t = 0; t < threads; ++t) {
+        std::cout << "Starting thread " << t << "...\n";
+        pool.emplace_back([=]{
+            pal::Pal local;
+            local.setSearch(pal::POPMUSIC_TABU);
+            local.setMapUnit(pal::PIXEL);
+            pal::Layer* layer = local.addLayer(
+                ("local_" + std::to_string(t)).c_str(), -1, -1,
+                pal::P_POINT, pal::PIXEL, 0.5, false, true, true);
+            register_features(&local, layer, feats_per_thread, 20.0, 8.0, t*1000);
+            run_labeller(&local, t);
+            unregister_features(&local, layer, feats_per_thread, 20.0, 8.0, t*1000);
+
+        });
+    }
+    for (auto& th : pool) {
+        std::cout << "Joining thread...\n";
+        th.join();
+    };
+
+
+}
+
+
+
+TEST_CASE("Geos Labelling Multihilo", "Geos labelling Multihilo")
+{
+    std::cout << "=== Test A: shared Pal instance ===\n";
+    test_shared_instance(/*threads*/5, /*feats_per_thread*/1000);
+
+    std::cout << "=== Test B: per-thread Pal instance ===\n";
+    test_per_thread_instance(/*threads*/5, /*feats_per_thread*/1000);
+
+    std::cout << "Done.\n";
+}

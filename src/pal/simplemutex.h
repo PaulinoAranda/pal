@@ -22,62 +22,76 @@
  * along with libpal. If not, see <http://www.gnu.org/licenses/>.
  *
  */
-
 #ifndef _SIMPLE_MUTEX_H_
 #define _SIMPLE_MUTEX_H_
 
-
-#ifdef HAVE_CONFIG_H
-#include <config.h>
-#endif
-
-// Platform dependant mutex
-#ifdef _HAVE_PTHREAD_
-#include <pthread.h>
-#define THREAD_TYPE pthread_mutex_t
-
-
-#define CREATE_MUTEX(mutex) (pthread_mutex_init(&mutex, NULL))
-#define LOCK(mutex)  (pthread_mutex_lock(&mutex))
-#define UNLOCK(mutex)  (pthread_mutex_unlock(&mutex))
-#define DESTROY_MUTEX(mutex) (pthread_mutex_destroy(&mutex))
-#endif
-
-#ifdef _HAVE_WINDOWS_H_
-#include <windows.h>
-#define THREAD_TYPE HANDLE
-#define CREATE_MUTEX(mutex) (mutex = CreateMutex(0, FALSE, 0))
-#define LOCK(mutex)  (WaitForSingleObject(mutex, INFINITE))
-#define UNLOCK(mutex)  (ReleaseMutex(mutex))
-#define DESTROY_MUTEX(mutex) (CloseHandle(mutex))
+#ifdef _WIN32
+    #ifndef WIN32_LEAN_AND_MEAN
+        #define WIN32_LEAN_AND_MEAN
+    #endif
+    #include <windows.h>
+#else
+    #include <pthread.h>
 #endif
 
 namespace pal {
 
-    typedef THREAD_TYPE MUTEX_T;
-
+#ifdef _WIN32
     class SimpleMutex {
     private:
-        MUTEX_T mutex;
+        CRITICAL_SECTION cs_;
 
     public:
         SimpleMutex() {
-            CREATE_MUTEX (mutex);
+            InitializeCriticalSection(&cs_);
         }
 
         ~SimpleMutex() {
-            DESTROY_MUTEX (mutex);
+            DeleteCriticalSection(&cs_);
         }
 
         void lock() {
-            LOCK (mutex);
+            EnterCriticalSection(&cs_);
         }
 
         void unlock() {
-            UNLOCK (mutex);
+            LeaveCriticalSection(&cs_);
         }
+
+        // Non-copyable and non-movable
+        SimpleMutex(const SimpleCU&) = delete;
+        SimpleMutex& operator=(const SimpleMutex&) = delete;
     };
 
-} // namespace
+#else // POSIX / pthread
+    class SimpleMutex {
+    private:
+        pthread_mutex_t mutex_ = PTHREAD_MUTEX_INITIALIZER;
 
-#endif
+    public:
+        SimpleMutex() {
+            // If not using static initializer, you'd call pthread_mutex_init
+            // But PTHREAD_MUTEX_INITIALIZER is sufficient for default mutex
+        }
+
+        ~SimpleMutex() {
+            pthread_mutex_destroy(&mutex_);
+        }
+
+        void lock() {
+            pthread_mutex_lock(&mutex_);
+        }
+
+        void unlock() {
+            pthread_mutex_unlock(&mutex_);
+        }
+
+        SimpleMutex(const SimpleMutex&) = delete;
+        SimpleMutex& operator=(const SimpleMutex&) = delete;
+    };
+
+#endif // _WIN32
+
+} // namespace pal
+
+#endif // _SIMPLE_MUTEX_H_
