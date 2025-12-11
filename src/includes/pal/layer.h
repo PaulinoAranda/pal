@@ -34,7 +34,7 @@
 
 #include <pal/pal.h>
 #include <pal/palgeometry.h>
-
+#include <memory>
 
 namespace pal {
 //#include <pal/LinkedList.hpp>
@@ -272,7 +272,7 @@ namespace pal {
          *
          * @throws PalException::FeatureExists
          */
-        void registerFeature (const char *geom_id, PalGeometry *userGeom, double label_x =-1, double label_y = -1);
+        void registerFeature (const char *geom_id, std::shared_ptr<PalGeometry> userGeom, double label_x =-1, double label_y = -1);
 
         // TODO implement
         void unregisterFeature (const char *geom_id);

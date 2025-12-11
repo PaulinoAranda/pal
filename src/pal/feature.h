@@ -34,6 +34,7 @@
 #include <fstream>
 #include <cmath>
 #include <random>
+#include <memory>
 
 #include <geos_c.h>
 
@@ -107,7 +108,7 @@ namespace pal {
         int nPart;
         int part;
 
-        PalGeometry *userGeom;
+        std::shared_ptr<PalGeometry> userGeom;
 
         SimpleMutex *accessMutex;
 
@@ -163,7 +164,7 @@ namespace pal {
           * \param part which part of the collection is this feature for ?
           * \param nPart how many feats have same uid (MULTI..., Collection)
           */
-        Feature (Feat *feat, Layer *layer, int part, int nPart, PalGeometry *userGeom );
+        Feature (Feat *feat, Layer *layer, int part, int nPart, std::shared_ptr<PalGeometry> userGeom );
 
 
         /**

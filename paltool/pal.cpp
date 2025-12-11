@@ -41,6 +41,8 @@
 #include <pal/layer.h>
 #include <pal/label.h>
 
+#include <memory>
+
 #include "Geom.h"
 
 #define EXPECTED_VERSION 1
@@ -207,7 +209,7 @@ int main (int argc, char **argv) {
 
     pal->setMapUnit(map_unit);
 
-    std::list<Geom*> *the_geoms = new std::list<Geom*>();
+    std::list<std::shared_ptr<Geom>> *the_geoms = new std::list<std::shared_ptr<Geom>>();
 
     do {
         char *name = NULL;
@@ -291,7 +293,9 @@ int main (int argc, char **argv) {
                 getLine (is, &line);
 
                 try{
-                    Geom *geom = new Geom (line);
+//                    Geom *geom = new Geom (line);
+                    std::shared_ptr<Geom> geom = std::make_shared<Geom>(line);
+
 
                     char *gid = new char[int (ceil (log (it))) +2];
                     sprintf (gid, "%d", it);
@@ -358,7 +362,7 @@ int main (int argc, char **argv) {
 
 
     while (the_geoms->size()>0){
-        delete the_geoms->front();
+//        delete the_geoms->front();
         the_geoms->pop_front();
     }
     delete the_geoms;

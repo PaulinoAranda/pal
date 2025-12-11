@@ -72,7 +72,7 @@ namespace pal
                       Layer *layer,
                       int part,
                       int nPart,
-                      PalGeometry *userGeom) :
+                      std::shared_ptr<PalGeometry> userGeom) :
             layer (layer), nPart (nPart), part (part), userGeom (userGeom)
     {
 

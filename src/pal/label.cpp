@@ -36,7 +36,7 @@
 
 namespace pal {
 
-    Label::Label (double x[4], double y[4], double alpha, const char *ftid, const char *lyrName, PalGeometry *userGeom, double alphaPAu, double alphaPAuH) : alphaPAu(alphaPAu), alphaPAuH(alphaPAuH), a (alpha), userGeom (userGeom) {
+    Label::Label (double x[4], double y[4], double alpha, const char *ftid, const char *lyrName, std::shared_ptr<PalGeometry> userGeom, double alphaPAu, double alphaPAuH) : alphaPAu(alphaPAu), alphaPAuH(alphaPAuH), a (alpha), userGeom (userGeom) {
 
         for (int i = 0;i < 4;i++) {
             this->x[i] = x[i];
@@ -50,7 +50,7 @@ namespace pal {
         strcpy (this->lyrName, lyrName);
     }
 
-    Label::Label (double x[4], double y[4], double alpha, const char *ftid, const char *lyrName, PalGeometry *userGeom, double alphaPAu):
+    Label::Label (double x[4], double y[4], double alpha, const char *ftid, const char *lyrName, std::shared_ptr<PalGeometry> userGeom, double alphaPAu):
         Label (x,  y, alpha, ftid, lyrName, userGeom,  alphaPAu,1.0){
      }
 
@@ -76,7 +76,7 @@ namespace pal {
         return (i < 4 ? y[i] : -1);
     }
 
-    PalGeometry *Label::getGeometry() {
+    std::shared_ptr<PalGeometry>Label::getGeometry() {
         return userGeom;
     }
 

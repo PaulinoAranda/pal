@@ -27,6 +27,8 @@
 #include <config.h>
 #endif
 
+#include <memory>
+
 #ifndef _LABEL_H
 #define _LABEL_H
 
@@ -54,7 +56,7 @@ namespace pal {
         char *featureId;
         char *lyrName;
 
-        PalGeometry *userGeom;
+        std::shared_ptr<PalGeometry> userGeom;
 
         /**
          * \brief Create a new label
@@ -66,8 +68,8 @@ namespace pal {
          * @param lyrName name of the corresponding layer
          * @param userGeom PalGeometry of the feature
          */
-        Label (double x[4], double y[4], double alpha, const char *ftid, const char *lyrName, PalGeometry *userGeom, double alphaPAu, double alphaPAuH);
-        Label (double x[4], double y[4], double alpha, const char *ftid, const char *lyrName, PalGeometry *userGeom, double alphaPAu);
+        Label (double x[4], double y[4], double alpha, const char *ftid, const char *lyrName, std::shared_ptr<PalGeometry> userGeom, double alphaPAu, double alphaPAuH);
+        Label (double x[4], double y[4], double alpha, const char *ftid, const char *lyrName, std::shared_ptr<PalGeometry> userGeom, double alphaPAu);
 
     public:
         /**
@@ -127,7 +129,7 @@ namespace pal {
          * \brief return user geometry (pal::Layer::registerFeature())
          * @return pointer to the user geometry
          */
-        PalGeometry * getGeometry();
+        std::shared_ptr<PalGeometry> getGeometry();
     };
 
 } // end namespace pal

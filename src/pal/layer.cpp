@@ -50,6 +50,8 @@
 
 #include "simplemutex.h"
 
+#include <memory>
+
 namespace pal {
 
 Layer::Layer(const char *lyrName, double min_scale, double max_scale,
@@ -283,7 +285,7 @@ void Layer::setPriority(double priority) {
 }
 #endif
 
-void Layer::registerFeature(const char *geom_id, PalGeometry *userGeom,
+void Layer::registerFeature(const char *geom_id, std::shared_ptr<PalGeometry> userGeom,
 		double label_x, double label_y) {
 	int j;
 
@@ -296,7 +298,7 @@ void Layer::registerFeature(const char *geom_id, PalGeometry *userGeom,
 			throw new PalException::FeatureExists();
 			return;
 		}
-		if (userGeom == NULL) {
+		if (userGeom.get() == NULL) {
 			modMutex->unlock();
 			throw new PalException::ValueNotInRange;
 			return;
