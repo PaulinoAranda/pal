@@ -718,7 +718,12 @@ testSquares (pal::Pal *pal,
 
             }
         }
+        for (auto &front : *labels)
+        {
+            delete front;
+        }
         delete labels;
+        delete stats;
     }
 
     std::cout << "-------OTRO-------" << "\n";
@@ -727,6 +732,7 @@ testSquares (pal::Pal *pal,
 
     std::cout << " pal->labeller size: " << labels->size () << "geoms " << geoms.size () << " getNbLabelledObjects " << stats->getNbLabelledObjects () << " getNbObjects " << stats->getNbObjects ()
             << "\n";
+    delete stats;
 
 //    std::cout << "   "<<stats->getLayerName("main") <<" getLayerNbLabelledObjects " << stats->getLayerNbLabelledObjects("main")<<" getLayerNbObjects "<<  stats->getLayerNbObjects("main")<<"\n";
 //    std::cout << "   "<<stats->getLayerName("main2") <<" getLayerNbLabelledObjects " << stats->getLayerNbLabelledObjects("main2")<<" getLayerNbObjects "<<  stats->getLayerNbObjects("main2")<<"\n";
@@ -767,7 +773,10 @@ testSquares (pal::Pal *pal,
     }
 
     delete stats;
-
+    for (auto &front : *labels)
+    {
+        delete front;
+    }
     delete labels;
 
     while (geoms.size () > 0)
@@ -949,7 +958,12 @@ test2 (pal::Pal *pal,
                         << front->getY (1) << " " << front->getY (2) << " " << front->getY (3) << "\n";
             }
         }
+        for (auto &front : *labels)
+        {
+            delete front;
+        }
         delete labels;
+        delete stats;
     }
 
     while (geoms.size () > 0)
@@ -1099,7 +1113,11 @@ static void run_labeller(pal::Pal* pal, int t)
         std::cout << "Stats "<<t<<" displayAll: labelled " << stats->getNbLabelledObjects () << " of " << stats->getNbObjects () << " objects.\n";
 
         // Liberar
-        while (!labels->empty()) { delete labels->front(); labels->pop_front(); }
+//        while (!labels->empty()) { delete labels->front(); labels->pop_front(); }
+        for (auto &front : *labels)
+        {
+            delete front;
+        }
         delete labels;
         delete stats;
     }
@@ -1109,7 +1127,11 @@ static void run_labeller(pal::Pal* pal, int t)
         std::cout << "Stats "<<t<<" : labelled " << stats->getNbLabelledObjects () << " of " << stats->getNbObjects () << " objects.\n";
 
         // Liberar
-        while (!labels->empty()) { delete labels->front(); labels->pop_front(); }
+//        while (!labels->empty()) { delete labels->front(); labels->pop_front(); }
+        for (auto &front : *labels)
+        {
+            delete front;
+        }
         delete labels;
         delete stats;
     }
