@@ -14,7 +14,7 @@ set(CMAKE_CXX_STANDARD 20)
 #add_link_options(-fsanitize=thread)
 
 #add_compile_options(-O0 -g -lineinfo)
-add_compile_options(-O3 )
+add_compile_options(-O3   -std=c++2a)
 
 include(cmake/dependencies.cmake)
 include(CPack)
